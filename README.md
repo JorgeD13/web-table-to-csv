@@ -37,6 +37,10 @@ En `http://localhost:4173/09-canvas` Tabula prueba, en este orden, el espejo de 
 
 Si el canvas no tiene texto reconstruible, como en `09b-canvas-sin-texto`, aparece el mismo aviso de recarga.
 
+## Avisar de una página que no se leyó
+
+En el popup, el enlace **Esta página no se leyó bien** abre un [formulario de Google](https://docs.google.com/forms/d/e/1FAIpQLSdcoC6G66v1KlAPfEN7iyz1stzhc4rOf0QG3nmgsB4AjIlJrQ/viewform). Tabula no envía nada sola: precarga la URL sin query ni hash, el tipo de fallo y la versión, y el usuario confirma el envío. Hay un aviso por página y día, guardado solo en este navegador.
+
 ## Scripts
 
 - `npm run dev` — modo desarrollo con recarga

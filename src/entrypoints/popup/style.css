@@ -213,3 +213,31 @@ input[type='text'] {
   padding: 6px 8px;
   background: white;
 }
+
+.feedback {
+  display: grid;
+  gap: 4px;
+  padding-top: 4px;
+  border-top: 1px solid #e7e5e4;
+}
+
+.feedback.prominent {
+  padding: 8px 10px;
+  border: 1px solid #d6d3d1;
+  border-radius: 10px;
+  background: #fffdf8;
+}
+
+.feedback p {
+  margin: 0;
+}
+
+button.linkish {
+  justify-self: start;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: #0f766e;
+  font-weight: 700;
+  text-align: left;
+}

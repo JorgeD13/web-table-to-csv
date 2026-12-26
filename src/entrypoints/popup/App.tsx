@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ColumnSelector } from '../../components/ColumnSelector';
 import { ExportOptions } from '../../components/ExportOptions';
+import { FeedbackLink } from '../../components/FeedbackLink';
 import { TablePreview } from '../../components/TablePreview';
 import {
   buildExport,
@@ -9,6 +10,15 @@ import {
   defaultColumns,
   downloadPayload,
 } from '../../services/export-service';
+import {
+  buildFeedbackComment,
+  buildFeedbackFormUrl,
+  canReportToday,
+  inferFeedbackIssue,
+  markReportedToday,
+  sanitizePageUrl,
+  tabulaVersion,
+} from '../../services/feedback-service';
 import { ocrCanvasCaptures } from '../../services/ocr-service';
 import {
   DEFAULT_PREFERENCES,
@@ -32,6 +42,9 @@ export default function App() {
   const [preferences, setPreferences] = useState<ExportPreferences>(DEFAULT_PREFERENCES);
   const [prefsReady, setPrefsReady] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [pageUrl, setPageUrl] = useState('');
+  const [scanDone, setScanDone] = useState(false);
+  const [alreadyReported, setAlreadyReported] = useState(false);
 
   const selected = useMemo(
     () => scan?.datasets.find((dataset) => dataset.id === selectedId) ?? null,
@@ -39,6 +52,9 @@ export default function App() {
   );
   const columns = selected ? columnsById[selected.id] ?? defaultColumns(selected) : [];
   const canExport = Boolean(selected && columns.some((column) => column.enabled));
+  const reportUrl = sanitizePageUrl(pageUrl || scan?.pageUrl);
+  const showFeedback = scanDone && Boolean(reportUrl);
+  const feedbackProminent = Boolean(error || !scan?.datasets.length || scan?.needsReload);
 
   useEffect(() => {
     void restorePreferences();
@@ -70,10 +86,12 @@ export default function App() {
   async function runScan() {
     setError(null);
     setNotice(null);
+    setScanDone(false);
     setStatus('Escaneando la página…');
 
     try {
-      const result = await withActiveTab(async (tabId) => {
+      const result = await withActiveTab(async (tabId, tabUrl) => {
+        setPageUrl(tabUrl);
         await armCanvasHook(tabId);
         await ensureContentScript(tabId);
         return (await browser.tabs.sendMessage(tabId, {
@@ -108,8 +126,18 @@ export default function App() {
           : 'No se pudo leer esta página. Prueba en una web http(s) o en un HTML servido en local.',
       );
       setStatus('Error al escanear');
+    } finally {
+      setScanDone(true);
     }
   }
+
+  useEffect(() => {
+    if (!scanDone || !reportUrl) {
+      setAlreadyReported(false);
+      return;
+    }
+    void canReportToday(reportUrl).then((allowed) => setAlreadyReported(!allowed));
+  }, [scanDone, reportUrl]);
 
   async function handleCopy() {
     if (!selected) return;
@@ -142,6 +170,25 @@ export default function App() {
       await browser.tabs.reload(tabId);
     });
     window.close();
+  }
+
+  async function handleFeedback() {
+    if (!reportUrl) return;
+    const allowed = await canReportToday(reportUrl);
+    if (!allowed) {
+      setAlreadyReported(true);
+      return;
+    }
+
+    const formUrl = buildFeedbackFormUrl({
+      pageUrl: reportUrl,
+      issue: inferFeedbackIssue(scan, error),
+      comment: buildFeedbackComment(scan, error),
+      version: tabulaVersion(),
+    });
+    await markReportedToday(reportUrl);
+    setAlreadyReported(true);
+    await browser.tabs.create({ url: formUrl });
   }
 
   return (
@@ -225,6 +272,15 @@ export default function App() {
           </section>
         </>
       ) : null}
+
+      {showFeedback ? (
+        <FeedbackLink
+          prominent={feedbackProminent}
+          alreadyReported={alreadyReported}
+          disabled={!scanDone}
+          onReport={() => void handleFeedback()}
+        />
+      ) : null}
     </main>
   );
 }
@@ -253,13 +309,15 @@ function DatasetButton({
   );
 }
 
-async function withActiveTab<T>(work: (tabId: number) => Promise<T>): Promise<T> {
+async function withActiveTab<T>(
+  work: (tabId: number, tabUrl: string) => Promise<T>,
+): Promise<T> {
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id) throw new Error('No hay una pestaña activa.');
   if (!tab.url || /^(chrome|edge|about|chrome-extension):/i.test(tab.url)) {
     throw new Error('Esta página del navegador no se puede escanear.');
   }
-  return work(tab.id);
+  return work(tab.id, tab.url);
 }
 
 async function ensureContentScript(tabId: number): Promise<void> {
