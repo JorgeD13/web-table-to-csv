@@ -1,0 +1,13 @@
+node_modules/
+.output/
+.wxt/
+dist/
+stats.html
+*.log
+.DS_Store
+
+# Páginas HTML locales para probar casos exitosos y fallidos
+html-pruebas/
+
+# Motor OCR copiado desde node_modules
+public/tesseract/

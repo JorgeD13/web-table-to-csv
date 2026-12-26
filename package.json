@@ -1,0 +1,36 @@
+{
+  "name": "tabula",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Convierte tablas, listados y grids visibles en hojas de cálculo.",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/copy-tesseract.mjs && wxt",
+    "dev:firefox": "wxt -b firefox",
+    "build": "node scripts/copy-tesseract.mjs && wxt build",
+    "build:firefox": "wxt build -b firefox",
+    "zip": "wxt zip",
+    "compile": "tsc --noEmit",
+    "bundle:ocr": "node scripts/copy-tesseract.mjs",
+    "postinstall": "wxt prepare && node scripts/copy-tesseract.mjs",
+    "serve:pruebas": "npx --yes serve html-pruebas -p 4173"
+  },
+  "dependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/spa": "^1.0.0",
+    "jszip": "^3.10.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tesseract.js": "^7.0.0",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@types/jszip": "^3.4.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@wxt-dev/module-react": "^1.2.2",
+    "typescript": "^7.1.2",
+    "web-ext": "^10.10.0",
+    "wxt": "^0.21.5"
+  }
+}
